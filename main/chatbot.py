@@ -115,17 +115,25 @@ def clean_history(raw):
     return msgs
 
 
-def ask_claude(messages):
-    import anthropic
+def ask_gemini(messages):
+    """Hỏi Gemini (khóa miễn phí từ Google AI Studio). Trả None nếu Gemini chặn/không có nội dung trả lời."""
+    from google import genai
+    from google.genai import types
 
-    client = anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=45.0, max_retries=1)
-    response = client.messages.create(
+    client = genai.Client(api_key=settings.GEMINI_API_KEY, http_options=types.HttpOptions(timeout=45000))  # mili-giây
+    contents = [
+        types.Content(role='model' if m['role'] == 'assistant' else 'user', parts=[types.Part(text=m['content'])])
+        for m in messages
+    ]
+    response = client.models.generate_content(
         model=settings.CHATBOT_MODEL,
-        max_tokens=800,
-        output_config={'effort': 'low'},
-        system=SYSTEM_PROMPT.format(context=build_context()),
-        messages=messages,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT.format(context=build_context()),
+            # Dư chỗ vì với mô hình có "suy nghĩ" thì token suy nghĩ cũng tính vào giới hạn này.
+            max_output_tokens=2048,
+        ),
     )
-    if response.stop_reason == 'refusal':
+    if not response.candidates:  # bị chặn ngay từ câu hỏi (prompt_feedback)
         return None
-    return ''.join(b.text for b in response.content if b.type == 'text').strip()
+    return (response.text or '').strip() or None

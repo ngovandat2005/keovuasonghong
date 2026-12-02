@@ -905,13 +905,13 @@ def admin_account_profile(request):
 
 
 def chat_api(request):
-    """Chatbox AI tư vấn sản phẩm (Claude)."""
+    """Chatbox AI tư vấn sản phẩm (Gemini)."""
     from django.http import JsonResponse
     from . import chatbot
 
     if request.method != 'POST':
         return JsonResponse({'error': 'Method not allowed'}, status=405)
-    if not settings.ANTHROPIC_API_KEY:
+    if not settings.GEMINI_API_KEY:
         return JsonResponse({'error': 'Chatbox chưa được cấu hình.'}, status=503)
     try:
         payload = json.loads(request.body.decode('utf-8'))
@@ -925,7 +925,7 @@ def chat_api(request):
         return JsonResponse({'error': 'Bạn gửi quá nhiều tin nhắn, vui lòng thử lại sau ít phút.'}, status=429)
 
     try:
-        reply = chatbot.ask_claude(messages_in)
+        reply = chatbot.ask_gemini(messages_in)
     except Exception:
         import logging
         logging.getLogger(__name__).exception('Chatbot error')
