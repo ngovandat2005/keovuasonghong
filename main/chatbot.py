@@ -79,17 +79,27 @@ def build_context():
 
 
 def client_ip(request):
-    fwd = request.META.get('HTTP_X_FORWARDED_FOR')
-    return (fwd.split(',')[0].strip() if fwd else request.META.get('REMOTE_ADDR', '')) or 'unknown'
+    """IP dùng để đếm lượt. Mặc định là REMOTE_ADDR: KHÔNG tin X-Forwarded-For vì khách tự đặt được header này
+    (đổi giá trị mỗi lần là né được giới hạn). Chỉ khi web nằm sau proxy tin cậy mới đặt CHATBOT_TRUSTED_PROXY_HOPS = số proxy,
+    khi đó lấy mục do proxy ngoài cùng thêm vào (đếm từ CUỐI danh sách, phần khách giả nằm ở đầu)."""
+    hops = getattr(settings, 'CHATBOT_TRUSTED_PROXY_HOPS', 0)
+    if hops > 0:
+        chain = [p.strip() for p in request.META.get('HTTP_X_FORWARDED_FOR', '').split(',') if p.strip()]
+        if len(chain) >= hops:
+            return chain[-hops]
+    return request.META.get('REMOTE_ADDR') or 'unknown'
 
 
 def rate_limited(request):
+    """Cửa sổ cố định RATE_WINDOW giây tính từ tin đầu tiên; đếm bằng add + incr (nguyên tử, không đặt lại hạn mỗi tin)."""
     key = f'chatbot_rl_{client_ip(request)}'
-    count = cache.get(key, 0)
-    if count >= RATE_LIMIT:
-        return True
-    cache.set(key, count + 1, RATE_WINDOW)
-    return False
+    cache.add(key, 0, RATE_WINDOW)  # chỉ tạo khi chưa có
+    try:
+        count = cache.incr(key)
+    except ValueError:  # khóa vừa hết hạn giữa add và incr
+        cache.add(key, 1, RATE_WINDOW)
+        count = 1
+    return count > RATE_LIMIT
 
 
 def clean_history(raw):
