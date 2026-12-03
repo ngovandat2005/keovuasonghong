@@ -5482,6 +5482,29 @@ margin-bottom: 10px;
   animation: phonePulse 2s infinite;
 }
 
+/* Nút chat tư vấn AI: nền nâu thương hiệu, biểu tượng chat trắng, cùng vòng tròn với các nút nổi khác */
+.float-ai {
+  background: #8C5A2B;
+  color: #FFFFFF;
+  font: 700 17px 'Bai Jamjuree', sans-serif;
+  letter-spacing: .5px;
+  animation: aiPulse 2s infinite;
+}
+
+@keyframes aiPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(140, 90, 43, 0.7), 0 4px 16px rgba(0, 0, 0, .15);
+  }
+
+  70% {
+    box-shadow: 0 0 0 16px rgba(140, 90, 43, 0), 0 4px 16px rgba(0, 0, 0, .15);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0 rgba(140, 90, 43, 0), 0 4px 16px rgba(0, 0, 0, .15);
+  }
+}
+
 .float-top {
   width: 40px;
   height: 40px;
@@ -10502,4 +10525,5 @@ img, video, iframe, canvas { max-width: 100%; }
   /* Điện thoại: chỉ giữ Zalo + gọi điện + lên đầu trang để không che chữ */
   .float-facebook, .float-youtube { display: none !important; }
   .floating-actions { gap: 10px; opacity: .95; }
+  .float-ai svg { width: 22px; height: 22px; }
 }

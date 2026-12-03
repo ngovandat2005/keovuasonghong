@@ -365,6 +365,11 @@ DEFAULT_FROM_EMAIL = 'SHK Mortar <admin@keovuasonghong.vn>'
 # Email nhận thông báo đăng ký
 NOTIFY_EMAIL = 'admin@keovuasonghong.vn'
 
-# Chatbox AI (Claude)
-ANTHROPIC_API_KEY = os.environ.get('ANTHROPIC_API_KEY', '')
-CHATBOT_MODEL = os.environ.get('CHATBOT_MODEL', 'claude-opus-5-5')
+# Chatbox AI (Gemini, khóa miễn phí tạo ở Google AI Studio)
+GEMINI_API_KEY = os.environ.get('GEMINI_API_KEY', '')
+# Đã thử gọi thật 02/12/2026: gemini-3.5-flash-lite chạy được (gemini-2.5-flash-lite đã ngừng cho người dùng mới).
+# Tên mô hình đổi theo thời gian: lỗi 404 "no longer available" thì xem danh sách bằng `genai.Client(api_key=...).models.list()`.
+CHATBOT_MODEL = os.environ.get('CHATBOT_MODEL', 'gemini-3.5-flash-lite')
+# Số proxy tin cậy đứng trước web (0 = không có: dùng thẳng REMOTE_ADDR để đếm lượt chat). Chỉ tăng khi chắc chắn có proxy,
+# nếu sai thì khách giả được IP (đặt quá lớn) hoặc cả web dùng chung một bộ đếm (đặt 0 khi thực tế có proxy).
+CHATBOT_TRUSTED_PROXY_HOPS = int(os.environ.get('CHATBOT_TRUSTED_PROXY_HOPS', '0') or 0)

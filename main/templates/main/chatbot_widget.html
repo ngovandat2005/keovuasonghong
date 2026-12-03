@@ -1,7 +1,5 @@
 <style>
-    #shk-chat-btn { position: fixed; right: 20px; bottom: 20px; z-index: 9998; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; background: #8C5A2B; color: #fff; border: 0; border-radius: 0; font: 600 16px 'Bai Jamjuree', sans-serif; cursor: pointer; }
-    #shk-chat-btn:hover { background: #FF7E2E; }
-    #shk-chat-panel { position: fixed; right: 20px; bottom: 80px; z-index: 9999; width: 360px; max-width: calc(100vw - 24px); height: 480px; max-height: calc(100vh - 110px); display: none; flex-direction: column; background: #fff; border: 1px solid #8C5A2B; border-radius: 0; font-family: 'Bai Jamjuree', sans-serif; }
+    #shk-chat-panel { position: fixed; right: 80px; bottom: 24px; z-index: 9999; width: 360px; max-width: calc(100vw - 24px); height: 480px; max-height: calc(100vh - 110px); display: none; flex-direction: column; background: #fff; border: 1px solid #8C5A2B; border-radius: 0; font-family: 'Bai Jamjuree', sans-serif; }
     #shk-chat-panel.open { display: flex; }
     .shk-chat-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #8C5A2B; color: #fff; font-weight: 600; font-size: 16px; }
     .shk-chat-head button { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; }
@@ -13,24 +11,31 @@
     .shk-msg.err { background: #fff; color: #7A0000; border: 1px solid #7A0000; }
     .shk-msg a { color: #8C5A2B; font-weight: 600; text-decoration: underline; }
     .shk-msg a:hover { color: #FF7E2E; }
+    .shk-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+    .shk-chip { padding: 8px 12px; background: #fff; color: #8C5A2B; border: 1px solid #8C5A2B; border-radius: 0; font: 600 14px 'Bai Jamjuree', sans-serif; cursor: pointer; }
+    .shk-chip:hover { color: #FF7E2E; border-color: #FF7E2E; }
     .shk-chat-form { display: flex; border-top: 3px solid #8C5A2B; }
     .shk-chat-form input { flex: 1; min-width: 0; padding: 12px; border: 0; border-radius: 0; font: 15px 'Bai Jamjuree', sans-serif; outline: none; }
     .shk-chat-form button { padding: 0 16px; background: #8C5A2B; color: #fff; border: 0; border-radius: 0; font: 600 15px 'Bai Jamjuree', sans-serif; cursor: pointer; }
     .shk-chat-form button:hover { background: #FF7E2E; }
     .shk-chat-form button:disabled { opacity: .6; cursor: default; }
-    @media (max-width: 480px) { #shk-chat-panel { right: 12px; bottom: 76px; } #shk-chat-btn { right: 12px; bottom: 12px; } }
+    @media (max-width: 768px) { #shk-chat-panel { right: 60px; bottom: 14px; } }
+    @media (max-width: 480px) { #shk-chat-panel { left: 12px; right: 12px; bottom: 12px; width: auto; max-width: none; } }
 </style>
 
-<button type="button" id="shk-chat-btn" aria-label="Chat tư vấn">
-    <i class="fa-solid fa-comments"></i><span>Tư vấn AI</span>
-</button>
-
+{% comment %}Nút mở chat (#shk-chat-btn, vòng tròn "AI") nằm trong nhóm .floating-actions ở base.html. Gỡ khung chat thì gỡ cả nút đó.{% endcomment %}
 <div id="shk-chat-panel" role="dialog" aria-label="Chat tư vấn">
     <div class="shk-chat-head">
         <span>Trợ lý SHK Mortar</span>
         <button type="button" id="shk-chat-close" aria-label="Đóng">&times;</button>
     </div>
     <div id="shk-chat-log"></div>
+    <div class="shk-chips" id="shk-chips">
+        <button type="button" class="shk-chip">Tư vấn vữa xây, tô</button>
+        <button type="button" class="shk-chip">Keo dán gạch loại nào?</button>
+        <button type="button" class="shk-chip">Tính định mức vật liệu</button>
+        <button type="button" class="shk-chip">Tìm đại lý gần tôi</button>
+    </div>
     <form class="shk-chat-form" id="shk-chat-form" autocomplete="off">
         <input type="text" id="shk-chat-input" maxlength="1000" placeholder="Nhập câu hỏi của bạn..." required>
         <button type="submit" id="shk-chat-send">Gửi</button>
@@ -40,11 +45,13 @@
 <script>
 (function () {
     var btn = document.getElementById('shk-chat-btn');
+    if (!btn) return;
     var panel = document.getElementById('shk-chat-panel');
     var log = document.getElementById('shk-chat-log');
     var form = document.getElementById('shk-chat-form');
     var input = document.getElementById('shk-chat-input');
     var send = document.getElementById('shk-chat-send');
+    var chips = document.getElementById('shk-chips');
     var history = [];
     var csrf = '{{ csrf_token }}';
 
@@ -70,10 +77,9 @@
     btn.addEventListener('click', function () { toggle(!panel.classList.contains('open')); });
     document.getElementById('shk-chat-close').addEventListener('click', function () { toggle(false); });
 
-    form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        var text = input.value.trim();
-        if (!text) return;
+    function ask(text) {
+        if (!text || send.disabled) return;
+        chips.style.display = 'none';
         input.value = '';
         add('user', text);
         history.push({ role: 'user', content: text });
@@ -99,6 +105,14 @@
             history.pop();
             add('err', 'Không kết nối được, vui lòng thử lại.');
         }).finally(function () { send.disabled = false; input.focus(); });
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        ask(input.value.trim());
+    });
+    chips.addEventListener('click', function (e) {
+        if (e.target.classList.contains('shk-chip')) ask(e.target.textContent);
     });
 })();
 </script>
